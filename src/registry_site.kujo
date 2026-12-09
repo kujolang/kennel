@@ -6,17 +6,24 @@ from src.registry_archive import extract_registry_archive
 from src.registry_package import package_json
 
 export func site_escape(value) { return replace(replace(replace(replace(replace(to_string(value), "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "\"", "&quot;"), "'", "&#x27;") }
-func site_page(source, title, content, route, description) {
-    mut template := read_file(source + "/scripts/registry/site/page.html")
+func compile_site_page(template) {
+    pieces := split(template, "{{")
+    fields := []
+    for piece in slice(pieces, 1, len(pieces)) {
+        end := index_of(piece, "}}")
+        if end < 0 { throw("Invalid page template") }
+        field := {"key": substring(piece, 0, end), "suffix": substring(piece, end + 2, len(piece))}
+        fields = push(fields, field)
+    }
+    return {"prefix": pieces[0], "fields": fields}
+}
+func site_page(page, title, content, route, description) {
     mut canonical_route := route
     if canonical_route != "" && !ends_with(canonical_route, "/") { canonical_route = canonical_route + "/" }
-    mut fields := {"title": site_escape(title), "description": site_escape(description), "path": site_escape(canonical_route), "content": content}
-    mut output := ""; mut pieces := split(template, "{{"); output = pieces[0]
-    for piece in slice(pieces, 1, len(pieces)) {
-        mut end := index_of(piece, "}}")
-        if end < 0 { throw("Invalid page template") }
-        mut key := substring(piece, 0, end)
-        output = output + fields[key] + substring(piece, end + 2, len(piece))
+    fields := {"title": site_escape(title), "description": site_escape(description), "path": site_escape(canonical_route), "content": content}
+    mut output := page["prefix"]
+    for part in page["fields"] {
+        output = output + fields[part["key"]] + part["suffix"]
     }
     return output
 }
@@ -54,7 +61,7 @@ func site_versions(rows) {
         if added == false { next_rows = push(next_rows, row) }; sorted_rows = next_rows
     }; return sorted_rows
 }
-func site_render_package(source, root, metadata, versions, route, documentation_url) {
+func site_render_package(page, root, metadata, versions, route, documentation_url) {
     mut name := metadata["package"]; mut version := metadata["version"]; mut exact := route != name
     mut links := []
     for release in versions { links = push(links, "<a href=\"/" + name + "/" + release["version"] + "\">" + release["version"] + "</a>") }
@@ -69,9 +76,9 @@ func site_render_package(source, root, metadata, versions, route, documentation_
         body = body + "<p><a href=\"" + site_escape(documentation_url) + "\">Read the setup guide</a></p>"
     }
     mut title := name; if exact { title = title + " " + version }
-    site_write(root + "/" + route + "/index.html", site_page(source, title, body, route, metadata["description"]))
+    site_write(root + "/" + route + "/index.html", site_page(page, title, body, route, metadata["description"]))
 }
-func site_onboarding(source, root) {
+func site_onboarding(source, root, page) {
     global_capture([global_runtime(), "run", source + "/scripts/bundle_installer.kujo", "--interpreter", "--isolated-imports", "--", source, root + "/install.kujo"], {"KUJO_MODULE_PATH": source})
     mut checksum := sha256_file(root + "/install.kujo")
     mut shell := read_file(source + "/scripts/registry/site/install.sh.template")
@@ -93,10 +100,11 @@ func site_onboarding(source, root) {
     }
     mut notice := ""; if ready == false { notice = "<p class=\"badge\">Release preview — the first native-installer Kennel release is pending.</p><p>Review with a compatible Kujo source build. Historical releases are rejected. No new release has been published.</p>" }
     mut body := replace(read_file(source + "/scripts/registry/site/onboarding.html"), "{{notice}}", notice)
-    site_write(root + "/getting-started/index.html", site_page(source, "Getting started", body, "getting-started", "Install Kennel, manage global Kujo tools, and add project dependencies."))
+    site_write(root + "/getting-started/index.html", site_page(page, "Getting started", body, "getting-started", "Install Kennel, manage global Kujo tools, and add project dependencies."))
 }
 export func site_generate(source, output_root) {
     mut root := path_absolute(output_root)
+    page := compile_site_page(read_file(source + "/scripts/registry/site/page.html"))
     site_copy(source + "/scripts/registry/assets", root + "/assets")
     mut summaries := []; mut catalog := {}; mut routes := ["", "getting-started"]
     if path_exists(dirname(root) + "/catalog.json") { catalog = json_file_read(dirname(root) + "/catalog.json", 1048576)["packages"] }
@@ -127,10 +135,10 @@ export func site_generate(source, output_root) {
             if type(description) != "string" || has_key(catalog, name) != 0 && trim(description) == "" { throw("Catalog description must be nonempty text") }
             mut summary := {"schema_version": 1, "name": name, "scope": null, "owner": latest["owner"], "official": true, "description": description, "latest": stable_version, "metadata_path": "packages/" + name + ".json"}
             mut rows := []; mut labels := []
-            for metadata in versions { rows = push(rows, {"version": metadata["version"], "metadata_url": "https://kennel.kujolang.ai/api/v1/packages/" + name + "/" + metadata["version"] + ".json", "archive_sha256": metadata["archive_sha256"], "yanked": false}); labels = push(labels, metadata["version"]); site_render_package(source, root, metadata, versions, name + "/" + metadata["version"], ""); routes = push(routes, name + "/" + metadata["version"]) }
+            for metadata in versions { rows = push(rows, {"version": metadata["version"], "metadata_url": "https://kennel.kujolang.ai/api/v1/packages/" + name + "/" + metadata["version"] + ".json", "archive_sha256": metadata["archive_sha256"], "yanked": false}); labels = push(labels, metadata["version"]); site_render_package(page, root, metadata, versions, name + "/" + metadata["version"], ""); routes = push(routes, name + "/" + metadata["version"]) }
             mut document := summary; document["versions"] = rows
             site_write(root + "/api/v1/packages/" + name + ".json", package_json(document)); summaries = push(summaries, summary)
-            latest["description"] = description; site_render_package(source, root, latest, versions, name, documentation_url); routes = push(routes, name)
+            latest["description"] = description; site_render_package(page, root, latest, versions, name, documentation_url); routes = push(routes, name)
             site_write(root + "/" + name + ".md", "# " + name + "\n\n" + description + "\n\nInstall: `kennel add " + name + "`\n\nLatest stable: " + stable_version + "\n\nVersions: " + join(labels, ", ") + "\n\nMetadata: https://kennel.kujolang.ai/api/v1/packages/" + name + ".json\n\nProvenance: " + latest["provenance_url"] + "\n\nArchive SHA-256: " + latest["archive_sha256"] + "\n\nDependencies: " + to_json(latest["dependencies"]) + "\n")
         }
     }
@@ -138,13 +146,13 @@ export func site_generate(source, output_root) {
     mut rows := ""
     for summary in summaries { mut latest := summary["latest"]; if latest == "" { latest = "prerelease" }; rows = rows + "<li data-package><h2><a href=\"/" + summary["name"] + "\">" + summary["name"] + "</a><span class=\"version\">" + latest + "</span></h2><p>" + site_escape(summary["description"]) + "</p><span class=\"badge\">Official · kujolang</span></li>" }
     mut body := "<p class=\"eyebrow\">The Kujo package registry</p><h1>Find your next tool.</h1><p class=\"intro\">Install released Kujo packages with verified checksums and traceable source.</p><p>Follow the <a href=\"https://docs.kujolang.ai/install/\">Kujo installation guide</a> for native archives and npm, then <a href=\"/getting-started/\">install Kennel</a>. Runtime, client, and project package versions are independent.</p><code class=\"command\">kennel add changebucket</code><div class=\"search\"><label for=\"search\">Search official packages</label><input id=\"search\" type=\"search\" placeholder=\"Package name or description\" aria-describedby=\"count\"><p id=\"count\" role=\"status\">" + to_string(len(summaries)) + " packages</p></div><ul class=\"packages\">" + rows + "</ul>"
-    site_write(root + "/index.html", site_page(source, "Official Kujo packages", body, "", "Official released packages for Kujo."))
+    site_write(root + "/index.html", site_page(page, "Official Kujo packages", body, "", "Official released packages for Kujo."))
     for asset in ["style.css", "search.js", "_headers"] { site_write(root + "/" + asset, read_file(source + "/scripts/registry/site/" + asset)) }
-    site_write(root + "/404.html", site_page(source, "Package not found", "<h1>Package not found.</h1><p><a href=\"/\">Browse official packages</a></p>", "", "Official released packages for Kujo."))
+    site_write(root + "/404.html", site_page(page, "Package not found", "<h1>Package not found.</h1><p><a href=\"/\">Browse official packages</a></p>", "", "Official released packages for Kujo."))
     mut sitemap := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
     for route in sort(routes) { sitemap = sitemap + "  <url><loc>" + site_escape("https://kennel.kujolang.ai/" + route) + "</loc></url>\n" }
     site_write(root + "/sitemap.xml", sitemap + "</urlset>\n")
     site_write(root + "/robots.txt", "User-agent: *\nAllow: /\nSitemap: https://kennel.kujolang.ai/sitemap.xml\n")
-    site_onboarding(source, root)
+    site_onboarding(source, root, page)
     print(to_json({"packages": len(summaries), "index_bytes": file_size(root + "/api/v1/index.json")}))
 }
