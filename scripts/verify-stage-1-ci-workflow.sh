@@ -48,7 +48,7 @@ required_patterns=(
 	"- security"
 	"- full"
 	"Install released runtime for current companion packages"
-	"version: v1.6.0"
+	"version: v1.11.0"
 	'KUJO_BIN: ${{ steps.production-runtime.outputs.kujo-path }}'
 	"Verify anonymous production installs"
 	"scripts/registry/production_e2e.kujo"

@@ -196,9 +196,9 @@ jobs:
       - name: Install released runtime for current companion packages
         if: matrix.profile == 'full'
         id: production-runtime
-        uses: kujolang/kujo/.github/actions/setup-kujo@fc53093f35e4236682bbbf5ab1ccc8d2b4df990c
+        uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
         with:
-          version: v1.6.0
+          version: v1.11.0
 
       - name: Verify anonymous production installs
         if: matrix.profile == 'full'
