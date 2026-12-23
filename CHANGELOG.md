@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.2 - 2026-12-23
 
+- Verify compatibility with the official Kujo 1.11.0 release.
+- Fetch exact Git commits without cloning entire histories and isolate replacement backups. Refresh registry pages and sitemap generation.
 - Lock annotated Git tags and semver selections to their checkout commit.
   Semver installs try a shallow clone and verify its commit before use.
 
