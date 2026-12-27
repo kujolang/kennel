@@ -1,0 +1,5 @@
+Kennel 1.2.2
+changebucket 1.1.1  changebucket
+shop | 1 changed | kennel.toml and kennel.lock identical
+api | 3 changed | kennel.toml and kennel.lock identical
+docs | 5 changed | kennel.toml and kennel.lock identical

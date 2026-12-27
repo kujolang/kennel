@@ -1,0 +1,53 @@
+{
+  "model_id": "eleven_v4",
+  "voice_id": "eXpIbVcVbLo8ZJQDlDnl",
+  "settings": {
+    "stability": 0.5
+  },
+  "bed_db": 0,
+  "duck_db": 7,
+  "attack_ms": 180,
+  "release_ms": 350,
+  "cues": [
+    {
+      "start": 0.12,
+      "end": 3.95,
+      "text": "Install a tool once. Use it in every repo."
+    },
+    {
+      "start": 4.12,
+      "end": 7.5,
+      "text": "Kennel is Kujo’s package manager."
+    },
+    {
+      "start": 7.65,
+      "end": 11.38,
+      "text": "We installed ChangeBucket with one command."
+    },
+    {
+      "start": 11.56,
+      "end": 14.45,
+      "text": "Then we ran it in three different projects."
+    },
+    {
+      "start": 14.75,
+      "end": 19.72,
+      "text": "One file changed in the shop. Three in the API. Five in the docs."
+    },
+    {
+      "start": 19.85,
+      "end": 24.44,
+      "text": "All three manifests and all three lockfiles stayed exactly the same."
+    },
+    {
+      "start": 24.52,
+      "end": 27.35,
+      "text": "Your tools can travel with you."
+    },
+    {
+      "start": 27.55,
+      "end": 29.95,
+      "text": "Kennel. Built with Kujo."
+    }
+  ]
+}

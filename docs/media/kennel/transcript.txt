@@ -1,0 +1,15 @@
+Install a tool once. Use it in every repo.
+
+Kennel is Kujo’s package manager.
+
+We installed ChangeBucket with one command.
+
+Then we ran it in three different projects.
+
+One file changed in the shop. Three in the API. Five in the docs.
+
+All three manifests and all three lockfiles stayed exactly the same.
+
+Your tools can travel with you.
+
+Kennel. Built with Kujo.
