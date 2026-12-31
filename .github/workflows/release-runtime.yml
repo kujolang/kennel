@@ -1,4 +1,4 @@
-name: Kujo 1.11.0 release verification
+name: Kujo 1.12.0 release verification
 on:
   pull_request:
   push:
@@ -12,10 +12,10 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-      - uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
+      - uses: kujolang/kujo/.github/actions/setup-kujo@c664762ef0e364e5183209b72a74c165e0a252f7
         id: runtime
         with:
-          version: v1.11.0
+          version: v1.12.0
       - run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: Full canonical gate on released runtime
         env:
