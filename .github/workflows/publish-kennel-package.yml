@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: kujolang/kennel
-          ref: 71cbfd08abf2725d4df17fdfea3c7b6eeb836cd3
+          ref: a56e58d06c4ebb83705404d0f977b5f9b9e2ebd2
           path: publisher
           persist-credentials: false
       - name: Install checksum-verified Kujo 1.12.0
